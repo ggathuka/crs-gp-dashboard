@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GP Resource Dashboard — CRS More4Apps</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --navy:#1F3864;--navy-mid:#2E5FA3;--teal:#1A6B8A;--teal-light:#D0E8F0;
+    --amber:#C9A227;--amber-light:#FFF2CC;
+    --red:#C0392B;--red-light:#FDEDEC;
+    --green:#1E8449;--green-light:#EAFAF1;
+    --orange:#E67E22;--orange-light:#FEF9E7;
+    --surface:#F7F9FC;--border:#DDE3ED;--white:#FFFFFF;
+    --text:#1A202C;--text-muted:#5A6779;--text-light:#8A96A8;
+    --radius:8px;--radius-lg:12px;
+    --font:'Segoe UI',system-ui,sans-serif;
+  }
+  body{font-family:var(--font);background:var(--surface);color:var(--text);font-size:14px;min-height:100vh}
+
+  /* ── Layout ── */
+  .app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+  .topbar{background:var(--navy);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .topbar-title{color:#fff;font-size:15px;font-weight:600;letter-spacing:.01em}
+  .topbar-sub{color:rgba(255,255,255,.55);font-size:12px;margin-top:2px}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .badge-live{background:rgba(30,132,73,.25);color:#7DCEA0;border:1px solid rgba(125,206,160,.3);font-size:11px;padding:3px 10px;border-radius:99px;font-weight:500}
+
+  .main{display:grid;grid-template-columns:1fr 340px;gap:0;height:calc(100vh - 53px);overflow:hidden}
+  .left-panel{overflow-y:auto;padding:20px}
+  .right-panel{border-left:1px solid var(--border);display:flex;flex-direction:column;background:var(--white);overflow:hidden}
+
+  /* ── Cards ── */
+  .card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:14px}
+  .card-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+  .card-title svg{opacity:.6}
+
+  /* ── Metric grid ── */
+  .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .metric{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+  .metric-label{font-size:11px;color:var(--text-muted);margin-bottom:4px}
+  .metric-value{font-size:22px;font-weight:600;color:var(--text);line-height:1}
+  .metric-delta{font-size:11px;margin-top:4px}
+  .delta-up{color:var(--orange)}
+  .delta-warn{color:var(--red)}
+
+  /* ── Preparer rows ── */
+  .preparer-row{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--white);padding:14px 16px;margin-bottom:10px}
+  .preparer-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+  .av-andrea{background:#E6F1FB;color:#185FA5}
+  .av-aline{background:#E1F5EE;color:#0F6E56}
+  .av-dina{background:#F1EFE8;color:#5F5E5A}
+  .preparer-name{font-weight:600;font-size:14px}
+  .preparer-role{font-size:11px;color:var(--text-muted)}
+  .status-badge{margin-left:auto;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px}
+  .status-red{background:var(--red-light);color:var(--red)}
+  .status-amber{background:var(--orange-light);color:var(--orange)}
+  .status-green{background:var(--green-light);color:var(--green)}
+  .status-leave{background:#F3E5F5;color:#6A1B9A}
+
+  .stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+  .stat-box{background:var(--surface);border-radius:var(--radius);padding:8px 10px}
+  .stat-lbl{font-size:10px;color:var(--text-light);margin-bottom:2px}
+  .stat-val{font-size:14px;font-weight:600;color:var(--text)}
+
+  /* ── Bar ── */
+  .bar-wrap{margin-bottom:6px}
+  .bar-header{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:3px}
+  .bar-track{height:6px;background:var(--surface);border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:99px;transition:width .4s ease}
+  .bar-blue{background:var(--navy-mid)}
+  .bar-teal{background:var(--teal)}
+  .bar-amber{background:var(--amber)}
+  .bar-red{background:var(--red)}
+
+  /* ── Leave manager ── */
+  .leave-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .leave-block{background:var(--surface);border-radius:var(--radius);padding:10px}
+  .leave-name{font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+  .leave-dates{display:flex;flex-direction:column;gap:4px}
+  .leave-date-row{display:flex;align-items:center;gap:6px;font-size:12px}
+  .leave-date-row input[type=date]{font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:var(--white);color:var(--text);width:100%}
+  .leave-date-row button{background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+  .add-leave{background:none;border:1px dashed var(--border);border-radius:5px;color:var(--text-muted);font-size:11px;padding:4px 8px;cursor:pointer;width:100%;margin-top:4px;transition:border-color .2s}
+  .add-leave:hover{border-color:var(--navy-mid);color:var(--navy-mid)}
+
+  /* ── Region table ── */
+  .region-table{width:100%;border-collapse:collapse;font-size:12px}
+  .region-table th{text-align:left;padding:6px 10px;font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border)}
+  .region-table td{padding:8px 10px;border-bottom:1px solid var(--surface)}
+  .region-table tr:last-child td{border-bottom:none}
+  .coverage-pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
+  .cov-high{background:#FDEDEC;color:#C0392B}
+  .cov-med{background:#FEF9E7;color:#E67E22}
+  .cov-ok{background:#EAFAF1;color:#1E8449}
+
+  /* ── AI Chat panel ── */
+  .ai-header{padding:14px 16px;border-bottom:1px solid var(--border);background:var(--white)}
+  .ai-title{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+  .ai-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .ai-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+
+  .chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:94%;font-size:13px;line-height:1.55}
+  .msg-ai{align-self:flex-start}
+  .msg-user{align-self:flex-end}
+  .msg-bubble{padding:10px 13px;border-radius:12px}
+  .msg-ai .msg-bubble{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:4px 12px 12px 12px}
+  .msg-user .msg-bubble{background:var(--navy);color:#fff;border-radius:12px 4px 12px 12px}
+  .msg-time{font-size:10px;color:var(--text-light);margin-top:3px;padding:0 4px}
+  .msg-ai .msg-time{text-align:left}
+  .msg-user .msg-time{text-align:right}
+
+  .flag{display:flex;align-items:flex-start;gap:6px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;line-height:1.4}
+  .flag:last-child{border-bottom:none}
+  .flag-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+  .flag-red{background:var(--red)}
+  .flag-amber{background:var(--orange)}
+  .flag-green{background:var(--green)}
+  .flag-blue{background:var(--navy-mid)}
+
+  .typing{display:flex;align-items:center;gap:4px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:4px 12px 12px 12px;width:fit-content}
+  .typing span{width:6px;height:6px;background:var(--text-muted);border-radius:50%;animation:bounce .9s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}
+  .typing span:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+  .chat-input-area{padding:12px;border-top:1px solid var(--border);background:var(--white)}
+  .chat-input-row{display:flex;gap:8px}
+  .chat-input{flex:1;border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:var(--font);resize:none;outline:none;color:var(--text);background:var(--white);max-height:80px}
+  .chat-input:focus{border-color:var(--navy-mid)}
+  .send-btn{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px;font-weight:600;align-self:flex-end;transition:background .15s}
+  .send-btn:hover{background:var(--navy-mid)}
+  .send-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .quick-btns{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+  .quick-btn{background:var(--surface);border:1px solid var(--border);border-radius:99px;font-size:11px;color:var(--text-muted);padding:4px 10px;cursor:pointer;transition:all .15s}
+  .quick-btn:hover{border-color:var(--navy-mid);color:var(--navy)}
+
+  /* ── Section dividers ── */
+  .section-hdr{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+  .section-hdr::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  /* ── Trend mini-chart ── */
+  canvas.mini{width:100%;max-height:140px}
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+
+  /* ── Responsive ── */
+  @media(max-width:900px){
+    .main{grid-template-columns:1fr;height:auto}
+    .right-panel{height:500px}
+    .metric-grid{grid-template-columns:repeat(2,1fr)}
+    .stats-row{grid-template-columns:repeat(3,1fr)}
+    .leave-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">GP Resource Dashboard &mdash; CRS More4Apps Rollout</div>
+      <div class="topbar-sub">Requisitions &amp; Receipts Workload &bull; Leave Management &bull; AI Red-Flag Analysis</div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge-live">&#9679; Live</span>
+      <span style="color:rgba(255,255,255,.5);font-size:12px" id="clock"></span>
+    </div>
+  </div>
+  <div id="data-banner" style="display:none;padding:6px 24px;font-size:12px;font-weight:500;border-bottom:1px solid rgba(0,0,0,.08)"></div>
+
+  <div class="main">
+    <!-- ── LEFT PANEL ── -->
+    <div class="left-panel">
+
+      <!-- Summary metrics -->
+      <div class="metric-grid">
+        <div class="metric">
+          <div class="metric-label">Total requisitions</div>
+          <div class="metric-value">605</div>
+          <div class="metric-delta delta-up">+18% May→Jun</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Total receipts</div>
+          <div class="metric-value">555</div>
+          <div class="metric-delta delta-up">Processing ongoing</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Effective preparers</div>
+          <div class="metric-value" id="eff-count">3</div>
+          <div class="metric-delta" id="eff-sub">All active today</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Coverage risk</div>
+          <div class="metric-value" id="risk-val" style="color:var(--orange)">Medium</div>
+          <div class="metric-delta" id="risk-sub">1 single-point region</div>
+        </div>
+      </div>
+
+      <!-- Leave manager -->
+      <div class="section-hdr">Leave schedule</div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Add leave dates — metrics &amp; AI analysis auto-adjust
+        </div>
+        <div class="leave-grid">
+          <div class="leave-block">
+            <div class="leave-name" style="color:#185FA5">Andrea Ixcot</div>
+            <div class="leave-dates" id="leave-andrea"></div>
+            <button class="add-leave" onclick="addLeave('andrea')">+ Add leave period</button>
+          </div>
+          <div class="leave-block">
+            <div class="leave-name" style="color:#0F6E56">Aline Byll-Cataria</div>
+            <div class="leave-dates" id="leave-aline"></div>
+            <button class="add-leave" onclick="addLeave('aline')">+ Add leave period</button>
+          </div>
+          <div class="leave-block">
+            <div class="leave-name" style="color:#5F5E5A">Dina Ghaleb</div>
+            <div class="leave-dates" id="leave-dina"></div>
+            <button class="add-leave" onclick="addLeave('dina')">+ Add leave period</button>
+          </div>
+        </div>
+        <div style="margin-top:10px;text-align:right">
+          <button onclick="reanalyse()" style="background:var(--navy);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;">&#9889; Re-analyse with leave</button>
+        </div>
+      </div>
+
+      <!-- Preparer rows -->
+      <div class="section-hdr">Preparer workload &amp; status</div>
+      <div id="preparer-rows"></div>
+
+      <!-- Region coverage table -->
+      <div class="section-hdr">Region coverage matrix</div>
+      <div class="card">
+        <table class="region-table">
+          <thead>
+            <tr>
+              <th>Region</th>
+              <th>Reqs total</th>
+              <th>Receipts</th>
+              <th>Primary owner</th>
+              <th>Backup</th>
+              <th>Concentration</th>
+            </tr>
+          </thead>
+          <tbody id="region-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Trend mini chart -->
+      <div class="section-hdr">Monthly trend</div>
+      <div class="card">
+        <div style="position:relative;height:140px">
+          <canvas id="trendChart" role="img" aria-label="Monthly requisition trend by preparer May to June 2026">May-Jun requisitions: Andrea 165→194, Aline 96→124, Dina 3→22</canvas>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--text-muted)">
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#185FA5;margin-right:4px"></span>Andrea</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#1D9E75;margin-right:4px"></span>Aline</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#888780;margin-right:4px"></span>Dina</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── RIGHT PANEL — AI ── -->
+    <div class="right-panel">
+      <div class="ai-header">
+        <div class="ai-title"><span class="ai-dot"></span>AI Workload Analyst</div>
+        <div class="ai-sub">Red flags &bull; Rebalancing &bull; Capacity alerts</div>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area">
+        <div class="quick-btns" id="quick-btns">
+          <button class="quick-btn" onclick="quickAsk('What if Andrea goes on 2-week leave?')">Andrea on 2wk leave ↗</button>
+          <button class="quick-btn" onclick="quickAsk('When do we need a 4th preparer?')">4th preparer? ↗</button>
+          <button class="quick-btn" onclick="quickAsk('Suggest rebalancing plan for July')">July rebalancing ↗</button>
+          <button class="quick-btn" onclick="quickAsk('Which region is highest risk right now?')">Highest risk region ↗</button>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="chat-input" rows="2" placeholder="Ask about workload, coverage gaps, leave impact..."></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ── SHAREPOINT CONFIG ────────────────────────────────────────────────────────
+// HOW TO LINK YOUR SHAREPOINT EXCEL:
+// 1. Open your Excel file in SharePoint
+// 2. Click Share → Copy link → make sure it's set to "Anyone with the link can view"
+// 3. Paste that URL below, replacing the placeholder
+// 4. The dashboard will read live data from your Excel every time it opens
+//
+// SharePoint sharing links look like:
+// https://crs.sharepoint.com/:x:/s/yoursite/AbCdEfGhIjK...
+// Convert to direct download by changing ":x:/" to ":x:/r/" and appending "?download=1"
+// OR use the download= format shown in the helper below
+
+const SHAREPOINT_URL = 'PASTE_YOUR_SHAREPOINT_LINK_HERE';
+
+// ── FALLBACK DATA (used when SharePoint URL not yet configured) ───────────────
+const FALLBACK_DATA = {
+  preparers: [
+    {
+      id:'andrea', name:'Andrea Ixcot', initials:'AI', avClass:'av-andrea',
+      reqs:{total:359,may:165,jun:194}, receipts:{total:343,may:158,jun:185},
+      regions:{CWARO:{reqs:31,receipts:30},ESARO:{reqs:196,receipts:161},'LACRO/US':{reqs:132,receipts:152}},
+      avgDay:22.4, avgWeek:89.8, peakDay:35, activeDays:16, share:60.5
+    },
+    {
+      id:'aline', name:'Aline Byll-Cataria', initials:'AB', avClass:'av-aline',
+      reqs:{total:220,may:96,jun:124}, receipts:{total:212,may:129,jun:84},
+      regions:{CWARO:{reqs:202,receipts:193},ESARO:{reqs:6,receipts:14},'LACRO/US':{reqs:12,receipts:5}},
+      avgDay:12.1, avgWeek:54.2, peakDay:31, activeDays:18, share:37.2
+    },
+    {
+      id:'dina', name:'Dina Ghaleb', initials:'DG', avClass:'av-dina',
+      reqs:{total:26,may:3,jun:22}, receipts:{total:0,may:0,jun:0},
+      regions:{CWARO:{reqs:1,receipts:0},ESARO:{reqs:25,receipts:0},'LACRO/US':{reqs:0,receipts:0}},
+      avgDay:2.4, avgWeek:6.2, peakDay:7, activeDays:11, share:2.2
+    }
+  ],
+  regions:[
+    {name:'CWARO', reqs:234, receipts:223, primary:'Aline', primaryPct:86, backup:'Andrea', backupPct:13, concentration:'high'},
+    {name:'ESARO/ASIA/EMECA', reqs:227, receipts:175, primary:'Andrea', primaryPct:86, backup:'Dina', backupPct:11, concentration:'high'},
+    {name:'LACRO/US', reqs:144, receipts:157, primary:'Andrea', primaryPct:92, backup:'Aline', backupPct:8, concentration:'high'}
+  ],
+  totals:{reqs:605, receipts:555, combined:1160}
+};
+
+let DATA = FALLBACK_DATA;
+let dataSource = 'fallback';
+
+// ── SHAREPOINT EXCEL LOADER ───────────────────────────────────────────────────
+function toDownloadUrl(sharepointUrl){
+  if(!sharepointUrl || sharepointUrl.includes('PASTE_YOUR')) return null;
+  // Convert SharePoint share link to direct download
+  // Format 1: ...sharepoint.com/:x:/s/site/FileId → append ?download=1
+  // Format 2: already a direct link
+  let url = sharepointUrl.trim();
+  if(url.includes('download=1')) return url;
+  // SharePoint sharing links need download=1 appended
+  const sep = url.includes('?') ? '&' : '?';
+  return url + sep + 'download=1';
+}
+
+function parseExcelData(workbook){
+  try {
+    const preparerNames = ['Andrea Ixcot','Aline Byll-Cataria','Dina Ghaleb'];
+    const regions = ['CWARO','ESARO/ASIA/EMECA','LACRO/US'];
+    const regionAliases = {'ESARO/EMECA/ASIA':'ESARO/ASIA/EMECA'};
+
+    function readSheet(sheetName, headerRow, cols){
+      const ws = workbook.Sheets[sheetName];
+      if(!ws) return [];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      return rows.slice(headerRow).filter(r => r[cols.ref] && r[cols.ref].toString().trim() !== '');
+    }
+
+    // Manual Entry: header row 4 (0-indexed), cols: 1=date,2=ref,3=region,14=preparer
+    const manualRows = readSheet('Manual Entry', 5, {ref:2});
+    // More4Apps: header row 4, cols: 1=date,2=ref,3=region,15=preparer
+    const m4aRows = readSheet('More4Apps', 5, {ref:2});
+    // Receipts: header row 2, cols: 7=receipt_no,8=date,9=preparer,2=region
+    const recRows = readSheet('Receipts', 3, {ref:7});
+
+    const normalize = s => (s||'').toString().trim();
+    const normRegion = r => regionAliases[normalize(r)] || normalize(r);
+    const normPrep = p => {
+      const n = normalize(p);
+      if(n.toLowerCase()==='aline byll-cataria') return 'Aline Byll-Cataria';
+      return n;
+    };
+    const parseDate = v => {
+      if(!v) return null;
+      if(typeof v === 'number') return XLSX.SSF.parse_date_code(v);
+      const d = new Date(v);
+      return isNaN(d) ? null : d;
+    };
+    const getMonth = v => {
+      const d = parseDate(v);
+      if(!d) return null;
+      const year = d.y || d.getFullYear();
+      const month = d.m || (d.getMonth()+1);
+      if(year < 2026) return null;
+      return `${year}-${String(month).padStart(2,'0')}`;
+    };
+
+    // Count per preparer, per region, per month
+    const counts = {};
+    preparerNames.forEach(p=>{
+      counts[p] = {reqs:{total:0,months:{}}, receipts:{total:0,months:{}}, regions:{}};
+      regions.forEach(r=>{ counts[p].regions[r]={reqs:0,receipts:0}; });
+    });
+
+    // Process manual reqs (col indices: 1=date, 3=region, 14=preparer)
+    manualRows.forEach(r=>{
+      const prep = normPrep(r[14]); const reg = normRegion(r[3]);
+      if(!counts[prep]) return;
+      const m = getMonth(r[1]);
+      counts[prep].reqs.total++;
+      if(m){ counts[prep].reqs.months[m] = (counts[prep].reqs.months[m]||0)+1; }
+      if(counts[prep].regions[reg]) counts[prep].regions[reg].reqs++;
+    });
+
+    // Process M4A reqs (col indices: 1=date, 3=region, 15=preparer)
+    m4aRows.forEach(r=>{
+      const prep = normPrep(r[15]); const reg = normRegion(r[3]);
+      if(!counts[prep]) return;
+      const m = getMonth(r[1]);
+      counts[prep].reqs.total++;
+      if(m){ counts[prep].reqs.months[m] = (counts[prep].reqs.months[m]||0)+1; }
+      if(counts[prep].regions[reg]) counts[prep].regions[reg].reqs++;
+    });
+
+    // Process receipts (col indices: 8=date, 9=preparer, 2=region)
+    recRows.forEach(r=>{
+      const prep = normPrep(r[9]); const reg = normRegion(r[2]);
+      if(!counts[prep]) return;
+      const m = getMonth(r[8]);
+      counts[prep].receipts.total++;
+      if(m){ counts[prep].receipts.months[m] = (counts[prep].receipts.months[m]||0)+1; }
+      if(counts[prep].regions[reg]) counts[prep].regions[reg].receipts++;
+    });
+
+    // Build DATA structure
+    const totalReqs = preparerNames.reduce((s,p)=>s+counts[p].reqs.total,0);
+    const totalRecs = preparerNames.reduce((s,p)=>s+counts[p].receipts.total,0);
+    const totalCombined = totalReqs + totalRecs;
+
+    const avClasses = {
+      'Andrea Ixcot':'av-andrea','Aline Byll-Cataria':'av-aline','Dina Ghaleb':'av-dina'
+    };
+    const initials = {
+      'Andrea Ixcot':'AI','Aline Byll-Cataria':'AB','Dina Ghaleb':'DG'
+    };
+    const ids = {
+      'Andrea Ixcot':'andrea','Aline Byll-Cataria':'aline','Dina Ghaleb':'dina'
+    };
+
+    const allMonths = [...new Set([
+      ...Object.values(counts).flatMap(c=>Object.keys(c.reqs.months)),
+      ...Object.values(counts).flatMap(c=>Object.keys(c.receipts.months))
+    ])].sort();
+
+    const preparers = preparerNames.map(name=>{
+      const c = counts[name];
+      const share = totalCombined > 0 ? ((c.reqs.total+c.receipts.total)/totalCombined*100) : 0;
+      const monthData = {};
+      allMonths.forEach(m=>{ monthData[m] = {reqs: c.reqs.months[m]||0, receipts: c.receipts.months[m]||0}; });
+      return {
+        id: ids[name], name, initials:initials[name], avClass:avClasses[name],
+        reqs:{ total:c.reqs.total, ...Object.fromEntries(allMonths.map((m,i)=>[`m${i}`,c.reqs.months[m]||0])) },
+        receipts:{ total:c.receipts.total, ...Object.fromEntries(allMonths.map((m,i)=>[`m${i}`,c.receipts.months[m]||0])) },
+        regions: c.regions,
+        monthData,
+        avgDay: c.reqs.total > 0 ? +(c.reqs.total/Math.max(1,14)).toFixed(1) : 0,
+        avgWeek: c.reqs.total > 0 ? +(c.reqs.total/Math.max(1,3)).toFixed(1) : 0,
+        peakDay: Math.max(...Object.values(c.reqs.months||{0:0})),
+        activeDays: Object.keys(c.reqs.months).length * 4,
+        share: +share.toFixed(1),
+        allMonths
+      };
+    });
+
+    // Region matrix
+    const regData = regions.map(reg=>{
+      const regReqs = preparerNames.map(p=>({p, n:counts[p].regions[reg]?.reqs||0}));
+      const regRecs = preparerNames.map(p=>({p, n:counts[p].regions[reg]?.receipts||0}));
+      const totalRegReqs = regReqs.reduce((s,x)=>s+x.n,0);
+      const totalRegRecs = regRecs.reduce((s,x)=>s+x.n,0);
+      const sorted = [...regReqs].sort((a,b)=>b.n-a.n);
+      const primary = sorted[0]; const backup = sorted[1];
+      const primaryPct = totalRegReqs>0 ? Math.round(primary.n/totalRegReqs*100) : 0;
+      const backupPct  = totalRegReqs>0 ? Math.round(backup.n/totalRegReqs*100)  : 0;
+      return {
+        name:reg, reqs:totalRegReqs, receipts:totalRegRecs,
+        primary:primary.p.split(' ')[0], primaryPct,
+        backup:backup.p.split(' ')[0], backupPct,
+        concentration: primaryPct>=80?'high':primaryPct>=60?'med':'ok'
+      };
+    });
+
+    return {
+      preparers,
+      regions: regData,
+      totals:{reqs:totalReqs, receipts:totalRecs, combined:totalCombined},
+      allMonths
+    };
+  } catch(e){
+    console.error('Excel parse error:', e);
+    return null;
+  }
+}
+
+async function loadFromSharePoint(){
+  const dlUrl = toDownloadUrl(SHAREPOINT_URL);
+  if(!dlUrl){
+    showDataBanner('fallback');
+    return;
+  }
+  showDataBanner('loading');
+  try {
+    const resp = await fetch(dlUrl);
+    if(!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const buf = await resp.arrayBuffer();
+    const wb = XLSX.read(buf, {type:'array', cellDates:false});
+    const parsed = parseExcelData(wb);
+    if(parsed && parsed.totals.combined > 0){
+      DATA = parsed;
+      dataSource = 'live';
+      showDataBanner('live');
+    } else {
+      throw new Error('Parse returned empty data');
+    }
+  } catch(e){
+    console.warn('SharePoint load failed, using fallback:', e.message);
+    showDataBanner('error');
+  }
+  renderPreparerRows();
+  renderRegionTable();
+  renderTrend();
+  updateMetrics();
+}
+
+function showDataBanner(state){
+  const el = document.getElementById('data-banner');
+  if(!el) return;
+  const configs = {
+    loading: {bg:'#FEF9E7', color:'#E67E22', text:'⟳  Loading live data from SharePoint Excel...'},
+    live:    {bg:'#EAFAF1', color:'#1E8449', text:'✓  Live data loaded from SharePoint Excel — refreshed now'},
+    fallback:{bg:'#EBF3FB', color:'#2E5FA3', text:'ℹ  Showing last saved data. Paste your SharePoint link in the HTML config to enable live refresh.'},
+    error:   {bg:'#FDEDEC', color:'#C0392B', text:'⚠  Could not reach SharePoint file. Showing last saved data. Check the URL in config or ensure the file is shared publicly.'}
+  };
+  const cfg = configs[state] || configs.fallback;
+  el.style.background = cfg.bg;
+  el.style.color = cfg.color;
+  el.textContent = cfg.text;
+  el.style.display = 'block';
+}
+
+const DATA = FALLBACK_DATA;
+
+const leaveStore = {andrea:[], aline:[], dina:[]};
+
+// ── CLOCK ────────────────────────────────────────────────────────────────────
+function tick(){
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) + '  ' +
+    now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+tick(); setInterval(tick,30000);
+
+// ── LEAVE ───────────────────────────────────────────────────────────────────
+function addLeave(who){
+  const id = Date.now();
+  leaveStore[who].push({id, from:'', to:''});
+  renderLeave(who);
+}
+function removeLeave(who, id){
+  leaveStore[who] = leaveStore[who].filter(l=>l.id!==id);
+  renderLeave(who);
+  updateMetrics();
+}
+function renderLeave(who){
+  const el = document.getElementById('leave-'+who);
+  el.innerHTML = leaveStore[who].map(l=>`
+    <div class="leave-date-row">
+      <input type="date" value="${l.from}" onchange="leaveStore['${who}'].find(x=>x.id==${l.id}).from=this.value;updateMetrics()">
+      <span style="color:var(--text-muted);font-size:11px">to</span>
+      <input type="date" value="${l.to}" onchange="leaveStore['${who}'].find(x=>x.id==${l.id}).to=this.value;updateMetrics()">
+      <button onclick="removeLeave('${who}',${l.id})">×</button>
+    </div>`).join('');
+}
+function getLeaveDays(who){
+  const days = new Set();
+  leaveStore[who].forEach(l=>{
+    if(!l.from||!l.to) return;
+    let d = new Date(l.from);
+    const end = new Date(l.to);
+    while(d<=end){ days.add(d.toISOString().slice(0,10)); d.setDate(d.getDate()+1); }
+  });
+  return days.size;
+}
+function isOnLeaveToday(who){
+  const today = new Date().toISOString().slice(0,10);
+  return leaveStore[who].some(l=>l.from&&l.to&&today>=l.from&&today<=l.to);
+}
+function getLeavePeriodsText(who){
+  return leaveStore[who].filter(l=>l.from&&l.to).map(l=>`${l.from} to ${l.to}`).join(', ') || 'none';
+}
+
+// ── METRICS UPDATE ──────────────────────────────────────────────────────────
+function updateMetrics(){
+  const onLeave = DATA.preparers.filter(p=>isOnLeaveToday(p.id));
+  const active = DATA.preparers.length - onLeave.length;
+  document.getElementById('eff-count').textContent = active;
+  const sub = onLeave.length===0 ? 'All active today' : onLeave.map(p=>p.name.split(' ')[0]).join(', ')+' on leave';
+  const subEl = document.getElementById('eff-sub');
+  subEl.textContent = sub;
+  subEl.className = 'metric-delta ' + (onLeave.length>0?'delta-warn':'');
+
+  let risk = 'Medium'; let riskSub = '1 single-point region';
+  if(onLeave.some(p=>p.id==='andrea')){risk='Critical';riskSub='ESARO+LACRO/US uncovered';}
+  else if(onLeave.some(p=>p.id==='aline')){risk='High';riskSub='CWARO uncovered';}
+  const rv = document.getElementById('risk-val');
+  rv.textContent = risk;
+  rv.style.color = risk==='Critical'?'var(--red)':risk==='High'?'var(--red)':'var(--orange)';
+  document.getElementById('risk-sub').textContent = riskSub;
+
+  renderPreparerRows();
+}
+
+// ── PREPARER ROWS ────────────────────────────────────────────────────────────
+function renderPreparerRows(){
+  const container = document.getElementById('preparer-rows');
+  container.innerHTML = DATA.preparers.map(p=>{
+    const leaveDays = getLeaveDays(p.id);
+    const onLeave = isOnLeaveToday(p.id);
+    const combined = p.reqs.total + p.receipts.total;
+    const shareOfAll = (combined/DATA.totals.combined*100).toFixed(0);
+
+    let status, statusClass;
+    if(onLeave){status='On leave';statusClass='status-leave';}
+    else if(p.avgDay>=20){status='Overloaded';statusClass='status-red';}
+    else if(p.avgDay>=12){status='High load';statusClass='status-amber';}
+    else{status='Normal';statusClass='status-green';}
+
+    const reqPct = (p.reqs.total/DATA.totals.reqs*100).toFixed(0);
+    const recPct = p.receipts.total>0?(p.receipts.total/DATA.totals.receipts*100).toFixed(0):0;
+
+    const leaveNote = leaveDays>0?`<div style="font-size:11px;color:#6A1B9A;background:#F3E5F5;border-radius:5px;padding:3px 8px;margin-bottom:8px">&#128197; ${leaveDays} leave day(s) scheduled — capacity adjusted</div>`:'';
+
+    const regions = Object.entries(p.regions).filter(([,v])=>v.reqs>0||v.receipts>0);
+
+    return `<div class="preparer-row">
+      <div class="preparer-header">
+        <div class="avatar ${p.avClass}">${p.initials}</div>
+        <div>
+          <div class="preparer-name">${p.name}</div>
+          <div class="preparer-role">Global Preparer &bull; ${shareOfAll}% of combined load</div>
+        </div>
+        <span class="status-badge ${statusClass}">${status}</span>
+      </div>
+      ${leaveNote}
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-lbl">Reqs total</div><div class="stat-val">${p.reqs.total}</div></div>
+        <div class="stat-box"><div class="stat-lbl">Receipts</div><div class="stat-val">${p.receipts.total}</div></div>
+        <div class="stat-box"><div class="stat-lbl">Avg / day</div><div class="stat-val">${p.avgDay}</div></div>
+        <div class="stat-box"><div class="stat-lbl">Peak day</div><div class="stat-val" style="color:${p.peakDay>=30?'var(--red)':'var(--text)'}">${p.peakDay}</div></div>
+        <div class="stat-box"><div class="stat-lbl">Active days</div><div class="stat-val">${p.activeDays}</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-header"><span>Reqs share (${reqPct}%)</span><span>${p.reqs.total} / ${DATA.totals.reqs}</span></div>
+        <div class="bar-track"><div class="bar-fill bar-blue" style="width:${reqPct}%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-header"><span>Receipts share (${recPct}%)</span><span>${p.receipts.total} / ${DATA.totals.receipts}</span></div>
+        <div class="bar-track"><div class="bar-fill bar-teal" style="width:${recPct}%"></div></div>
+      </div>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">
+        ${regions.map(([reg,v])=>`<span style="font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:2px 8px;color:var(--text-muted)">${reg}: ${v.reqs}r / ${v.receipts}rec</span>`).join('')}
+        ${p.receipts.total===0?'<span style="font-size:11px;background:#FDEDEC;color:#C0392B;border-radius:5px;padding:2px 8px">No receipts assigned</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── REGION TABLE ─────────────────────────────────────────────────────────────
+function renderRegionTable(){
+  const tbody = document.getElementById('region-tbody');
+  tbody.innerHTML = DATA.regions.map(r=>{
+    const cls = r.concentration==='high'?'cov-high':r.concentration==='med'?'cov-med':'cov-ok';
+    const label = r.concentration==='high'?'Single-point risk':r.concentration==='med'?'Moderate':'Covered';
+    return `<tr>
+      <td><strong>${r.name}</strong></td>
+      <td>${r.reqs}</td>
+      <td>${r.receipts}</td>
+      <td>${r.primary} <span style="font-size:10px;color:var(--text-muted)">(${r.primaryPct}%)</span></td>
+      <td>${r.backup} <span style="font-size:10px;color:var(--text-muted)">(${r.backupPct}%)</span></td>
+      <td><span class="coverage-pill ${cls}">${label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── TREND CHART ──────────────────────────────────────────────────────────────
+function renderTrend(){
+  const ctx = document.getElementById('trendChart');
+  new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:['May-26','Jun-26'],
+      datasets:[
+        {label:'Andrea',data:[165,194],borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,.08)',tension:.3,pointRadius:4,fill:true},
+        {label:'Aline', data:[96,124], borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,.08)',tension:.3,pointRadius:4,fill:true},
+        {label:'Dina',  data:[3,22],   borderColor:'#888780',backgroundColor:'rgba(136,135,128,.08)',tension:.3,pointRadius:4,fill:true}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:11}}},
+        y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:11}}}
+      }
+    }
+  });
+}
+
+// ── AI CHAT ──────────────────────────────────────────────────────────────────
+let chatHistory = [];
+
+function buildSystemPrompt(){
+  const leaveInfo = DATA.preparers.map(p=>`${p.name}: leave periods = ${getLeavePeriodsText(p.id)}`).join('; ');
+  return `You are an expert workforce analyst embedded in CRS's More4Apps SCM rollout dashboard. 
+You have full visibility of the Global Preparer (GP) workload data and leave schedules.
+
+CURRENT WORKLOAD DATA (May–Jun 2026):
+- Andrea Ixcot: 359 requisitions + 343 receipts = 702 combined (60.5% of total). Avg 22.4 reqs/day, peak 35/day. Owns ESARO/ASIA/EMECA (86%) and LACRO/US (92%). Status: OVERLOADED.
+- Aline Byll-Cataria: 220 requisitions + 212 receipts = 432 combined (37.2%). Avg 12.1 reqs/day, peak 31/day. Owns CWARO (86%). Status: HIGH LOAD.
+- Dina Ghaleb: 26 requisitions + 0 receipts = 26 combined (2.2%). Avg 2.4 reqs/day, peak 7/day. Only ESARO reqs. Status: UNDER-UTILISED — NOT onboarded for receipts.
+
+REGION COVERAGE:
+- CWARO: 234 reqs, 223 receipts. Aline=86%, Andrea=13%. Single-point risk on Aline.
+- ESARO/ASIA/EMECA: 227 reqs, 175 receipts. Andrea=86%, Dina=11% (reqs only). Single-point risk on Andrea.
+- LACRO/US: 144 reqs, 157 receipts. Andrea=92%, Aline=8%. CRITICAL single-point risk.
+
+GROWTH TREND: Andrea +18%, Aline +29%, Dina +633% month-on-month. All volumes accelerating as more CPs go live (target: 21 CPs by Sep 2026).
+
+LEAVE SCHEDULES: ${leaveInfo}
+
+YOUR JOB:
+1. Identify red flags — overload, single-point-of-failure, leave coverage gaps.
+2. Recommend specific rebalancing actions with named preparers and regions.
+3. Signal clearly when a 4th preparer is needed, with justification and timing.
+4. Factor in leave when calculating effective capacity — if a preparer is on leave, their workload falls to remaining active preparers.
+5. Be direct, specific, and action-oriented. Use short paragraphs. Flag severity (🔴 critical, 🟡 caution, 🟢 ok).
+6. When answering about leave impact, calculate the approximate extra daily load on each remaining preparer.`;
+}
+
+function addMessage(role, text, flags){
+  const msgs = document.getElementById('chat-messages');
+  const time = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = `msg msg-${role}`;
+  let inner = `<div class="msg-bubble">${formatAIText(text)}</div>`;
+  if(flags && flags.length){
+    inner += `<div style="margin-top:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px">
+      ${flags.map(f=>`<div class="flag"><span class="flag-dot flag-${f.level}"></span><span>${f.text}</span></div>`).join('')}
+    </div>`;
+  }
+  inner += `<div class="msg-time">${time}</div>`;
+  div.innerHTML = inner;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function formatAIText(text){
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n\n/g,'</p><p style="margin-top:6px">')
+    .replace(/\n/g,'<br>')
+    .replace(/^/,'<p>').replace(/$/,'</p>');
+}
+
+function showTyping(){
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className='msg msg-ai';div.id='typing-indicator';
+  div.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+function hideTyping(){
+  const el=document.getElementById('typing-indicator');
+  if(el) el.remove();
+}
+
+async function callAI(userMessage){
+  chatHistory.push({role:'user',content:userMessage});
+  showTyping();
+  const btn = document.getElementById('send-btn');
+  btn.disabled=true;
+
+  try{
+    const resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: buildSystemPrompt(),
+        messages: chatHistory
+      })
+    });
+    const data = await resp.json();
+    const reply = data.content.map(b=>b.type==='text'?b.text:'').join('');
+    chatHistory.push({role:'assistant',content:reply});
+    hideTyping();
+    addMessage('ai', reply);
+  } catch(e){
+    hideTyping();
+    addMessage('ai','Sorry, I could not connect to the analysis engine. Please check your connection and try again.');
+  }
+  btn.disabled=false;
+}
+
+function sendMessage(){
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if(!msg) return;
+  addMessage('user', msg);
+  inp.value='';
+  callAI(msg);
+}
+
+function quickAsk(q){
+  addMessage('user', q);
+  callAI(q);
+}
+
+function reanalyse(){
+  const leaveLines = DATA.preparers.map(p=>`${p.name}: ${getLeavePeriodsText(p.id)}`).join('\n');
+  const msg = `Please re-run your full red-flag analysis with the following leave schedules applied:\n${leaveLines}\n\nIdentify any critical coverage gaps, who absorbs the extra load, and whether we need a 4th preparer.`;
+  addMessage('user','Re-analyse with updated leave schedule');
+  callAI(msg);
+}
+
+function handleEnter(e){
+  if(e.key==='Enter' && !e.shiftKey){e.preventDefault();sendMessage();}
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderPreparerRows();
+renderRegionTable();
+renderTrend();
+
+// Try to load live data from SharePoint
+loadFromSharePoint();
+
+// Initial AI greeting
+setTimeout(()=>{
+  const srcNote = SHAREPOINT_URL.includes('PASTE_YOUR')
+    ? `\n\n📎 **Connect your SharePoint Excel** — paste your file's sharing link into the \`SHAREPOINT_URL\` config at the top of the HTML file to enable live data refresh.`
+    : `\n\n📊 **Live data** is being loaded from your SharePoint Excel — metrics will update automatically.`;
+  addMessage('ai',
+    `**Workload analysis loaded.** Here are the immediate red flags:\n\n` +
+    `🔴 **Andrea is a single point of failure** for ESARO/ASIA/EMECA (86%) and LACRO/US (92%). Any leave immediately creates a critical gap.\n\n` +
+    `🟡 **Dina has zero receipts** — she is only handling requisitions, leaving significant capacity unused.\n\n` +
+    `🟡 **Volumes are accelerating** — Andrea +18%, Aline +29%, Dina +633% month-on-month. The current team will not hold as more CPs go live.\n\n` +
+    `Add leave dates above and click **Re-analyse** to see the coverage impact, or ask me anything below.` +
+    srcNote
+  );
+},600);
+
+document.getElementById('chat-input').addEventListener('keydown', handleEnter);
+</script>
+</body>
+</html>
